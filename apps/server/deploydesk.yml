@@ -1,0 +1,62 @@
+﻿name: DeployDesk Android
+run-name: DeployDesk ${{ inputs.ticket }}
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        required: true
+        type: string
+      code:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Build web assets and synchronize Capacitor
+        if: hashFiles('capacitor.config.*') != ''
+        run: |
+          npm ci
+          npm run build
+          npx --no-install cap sync android
+      - name: Build unsigned Android bundle
+        env:
+          BUILD_CODE: ${{ inputs.code }}
+          BUILD_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -f android/gradlew ]; then cd android; fi
+          python3 - <<'PY'
+          import re, pathlib, os
+          file = next(pathlib.Path('app').glob('build.gradle*'))
+          text = file.read_text()
+          for field, val, old in [('versionCode',os.environ['BUILD_CODE'],r'\d+'), ('versionName','"'+os.environ['BUILD_VERSION']+'"',r"""["'][\d.]+["']""")]:
+              assert re.fullmatch(r'"?\d+(?:\.\d+)*"?',val)
+              text,n = re.subn(r'(?m)^(\s*'+field+r'\s*=?\s*)'+old+r'(?=\s*(?://.*)?$)',lambda m:m[1]+val,text)
+              assert n == 1, 'Expected one literal '+field
+          file.write_text(text)
+          PY
+          bash gradlew :app:bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/unsigned.aab"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deploydesk-${{ inputs.ticket }}
+          path: ${{ runner.temp }}/unsigned.aab
+          retention-days: 3
+          if-no-files-found: error

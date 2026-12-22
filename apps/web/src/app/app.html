@@ -1,0 +1,66 @@
+@if (!d.user()) {
+  <form class="login card" (ngSubmit)="login()">
+    <div class="brand-mark">S</div>
+    <h1>Suraksha DeployDesk</h1>
+    <p>Sign in with your invited account.</p>
+    <label
+      >Email<input name="email" [(ngModel)]="email" type="email" required autocomplete="email"
+    /></label>
+    <label
+      >Password<input
+        name="password"
+        [(ngModel)]="password"
+        type="password"
+        required
+        autocomplete="current-password"
+    /></label>
+    <button [disabled]="d.busy()">Sign in</button>
+  </form>
+} @else {
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div><strong>Suraksha</strong><span>DeployDesk</span></div>
+      </div>
+      <nav>
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          >Dashboard</a
+        >
+        <a routerLink="/apps" routerLinkActive="active">Applications</a
+        ><a routerLink="/deploy" routerLinkActive="active">Deploy</a>
+        @if (d.me()?.admin) {
+          <a routerLink="/builds" routerLinkActive="active">Builds</a>
+          <a routerLink="/approvals" routerLinkActive="active"
+            >Approvals <b>{{ d.pending().length }}</b></a
+          >
+        }
+        <a routerLink="/history" routerLinkActive="active">History</a
+        ><a routerLink="/settings" routerLinkActive="active">Settings</a>
+        <a routerLink="/setup-guide" routerLinkActive="active">Setup guide</a>
+      </nav>
+    </aside>
+    <main>
+      <header class="topbar">
+        <select aria-label="Organization" [ngModel]="d.org()" (ngModelChange)="d.org.set($event)">
+          @for (o of d.orgs(); track o.id) {
+            <option [value]="o.id">{{ o.name }} · {{ o.status }}</option>
+          }
+        </select>
+        <span class="environment">{{ d.me()?.mode || 'Connecting' }}</span>
+        <button class="btn-secondary" (click)="refresh()">Refresh</button
+        ><button class="btn-secondary" (click)="d.auth.signOut()">Sign out</button>
+      </header>
+      <section class="content">
+        @if (d.me()) {
+          <router-outlet />
+        } @else {
+          <p>Connecting to DeployDesk…</p>
+        }
+      </section>
+    </main>
+  </div>
+}
+@if (d.message()) {
+  <div role="alert">{{ d.message() }} <button (click)="d.message.set('')">Dismiss</button></div>
+}

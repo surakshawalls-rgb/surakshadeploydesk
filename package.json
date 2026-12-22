@@ -1,0 +1,33 @@
+{
+  "name": "suraksha-deploydesk",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "start": "npm run dev:web",
+    "dev:web": "npm run start --workspace=apps/web",
+    "dev:api": "npm run dev --workspace=apps/server",
+    "dev:worker": "npm run worker --workspace=apps/server",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:test": "supabase test db",
+    "supabase:status": "supabase status",
+    "build": "npm run build --workspace=apps/server && npm run build --workspace=apps/web",
+    "test": "npm run test --workspace=apps/server",
+    "lint": "npm run build --workspace=apps/server",
+    "types": "node --input-type=module -e \"import {execFileSync} from 'node:child_process';execFileSync(process.execPath,['--import','tsx','--test','test/workflow.test.ts'],{cwd:'apps/server',stdio:'inherit',env:{...process.env,GENERATE_TYPES:'1'}})\"",
+    "test:web": "node apps/web/mock-browser.mjs",
+    "test:bundle": "node apps/server/test/debug-bundle.mjs",
+    "dev:agent": "node apps/server/dist/agent.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}

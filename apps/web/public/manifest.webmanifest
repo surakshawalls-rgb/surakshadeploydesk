@@ -1,0 +1,9 @@
+{
+  "name": "Suraksha DeployDesk",
+  "short_name": "DeployDesk",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#10233f",
+  "icons": []
+}
